@@ -1,3 +1,4 @@
+
 package com.skillpilot.backend.config;
 
 import com.skillpilot.backend.service.JwtService;
@@ -33,60 +34,61 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         String path = request.getServletPath();
 
-        // allow auth routes
-        if (path.startsWith("/api/auth")) {
+        // Allow authentication endpoints and CORS preflight requests
+        if (path.startsWith("/api/auth")
+                || "OPTIONS".equalsIgnoreCase(request.getMethod())) {
             filterChain.doFilter(request, response);
             return;
         }
 
         String authHeader = request.getHeader("Authorization");
 
-// ✅ ADD THIS BLOCK HERE
+        // No token: let Spring Security handle authorization
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.getWriter().write("Missing or invalid Authorization header");
+            filterChain.doFilter(request, response);
             return;
         }
 
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+        String token = authHeader.substring(7);
 
-            String token = authHeader.substring(7);
+        try {
+            Claims claims = Jwts.parser()
+                    .setSigningKey(jwtService.getSigningKey())
+                    .parseClaimsJws(token)
+                    .getBody();
 
-            try {
-                Claims claims = Jwts.parser()
-                        .setSigningKey(jwtService.getSigningKey())
-                        .parseClaimsJws(token)
-                        .getBody();
+            String email = claims.getSubject();
+            String role = (String) claims.get("role");
 
-                String email = claims.getSubject();
-                String role = (String) claims.get("role");
-
-                if (role == null) {
-                    role = "USER";
-                }
-
-                List<SimpleGrantedAuthority> authorities =
-                        List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase()));
-
-                UsernamePasswordAuthenticationToken authToken =
-                        new UsernamePasswordAuthenticationToken(
-                                email,
-                                null,
-                                authorities
-                        );
-
-                authToken.setDetails(
-                        new WebAuthenticationDetailsSource().buildDetails(request)
-                );
-
-                // 🔥 THIS IS CRITICAL
-                SecurityContextHolder.getContext().setAuthentication(authToken);
-
-            } catch (Exception e) {
-                response.setStatus(401);
-                response.getWriter().write("Invalid Token");
-                return;
+            if (role == null) {
+                role = "USER";
             }
+
+            List<SimpleGrantedAuthority> authorities =
+                    List.of(new SimpleGrantedAuthority(
+                            "ROLE_" + role.toUpperCase()
+                    ));
+
+            UsernamePasswordAuthenticationToken authToken =
+                    new UsernamePasswordAuthenticationToken(
+                            email,
+                            null,
+                            authorities
+                    );
+
+            authToken.setDetails(
+                    new WebAuthenticationDetailsSource()
+                            .buildDetails(request)
+            );
+
+            SecurityContextHolder.getContext()
+                    .setAuthentication(authToken);
+
+        } catch (Exception e) {
+            SecurityContextHolder.clearContext();
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.getWriter().write("Invalid Token");
+            return;
         }
 
         filterChain.doFilter(request, response);
