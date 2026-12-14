@@ -46,7 +46,7 @@ public class GeminiService {
                     questionCount
             );
             Map<String, Object> requestBody = Map.of(
-                    "model", "openai/gpt-3.5-turbo",
+                    "model", "openrouter/free",
                     "messages", List.of(
                             Map.of(
                                     "role", "user",
@@ -126,7 +126,7 @@ public class GeminiService {
                 """.formatted(question, answer);
 
             Map<String, Object> requestBody = Map.of(
-                    "model", "openai/gpt-3.5-turbo",
+                    "model", "openrouter/free",
                     "messages", List.of(
                             Map.of(
                                     "role", "user",
