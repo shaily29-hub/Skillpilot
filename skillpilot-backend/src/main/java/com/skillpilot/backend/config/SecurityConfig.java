@@ -30,10 +30,12 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-                List.of("https://skillpilot-two.vercel.app")
+        configuration.setAllowedOriginPatterns(
+                List.of(
+                        "https://skillpilot-two.vercel.app",
+                        "https://*.vercel.app"
+                )
         );
-
         configuration.setAllowedMethods(
                 List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
         );
@@ -83,7 +85,7 @@ public class SecurityConfig {
 
                         .requestMatchers("/api/resume/**").authenticated()
 
-                        .anyRequest().authenticated()
+                        .anyRequest().permitAll()
                 )
                 .addFilterBefore(
                         jwtAuthFilter,
