@@ -60,6 +60,13 @@ public class GeminiService {
                     .header("Authorization", "Bearer " + apiKey)
                     .bodyValue(requestBody)
                     .retrieve()
+                    .onStatus(
+                            status -> status.isError(),
+                            clientResponse -> clientResponse.bodyToMono(String.class)
+                                    .map(errorBody -> new RuntimeException(
+                                            "OpenRouter API Error: " + errorBody
+                                    ))
+                    )
                     .bodyToMono(String.class)
                     .retryWhen(
                             Retry.fixedDelay(3, Duration.ofSeconds(2))
@@ -133,6 +140,13 @@ public class GeminiService {
                     .header("Authorization", "Bearer " + apiKey)
                     .bodyValue(requestBody)
                     .retrieve()
+                    .onStatus(
+                            status -> status.isError(),
+                            clientResponse -> clientResponse.bodyToMono(String.class)
+                                    .map(errorBody -> new RuntimeException(
+                                            "OpenRouter API Error: " + errorBody
+                                    ))
+                    )
                     .bodyToMono(String.class)
                     .retryWhen(
                             Retry.fixedDelay(3, Duration.ofSeconds(2))
